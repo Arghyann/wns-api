@@ -1,0 +1,13 @@
+[Unit]
+Description=WMS Django API (gunicorn)
+After=network-online.target
+
+[Service]
+User=admin
+WorkingDirectory=/srv/wms-api
+EnvironmentFile=/etc/wms-api.env
+ExecStart=/srv/wms-api/.venv/bin/gunicorn config.wsgi --bind 127.0.0.1:8000 --workers 2
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
