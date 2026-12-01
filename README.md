@@ -1,7 +1,13 @@
 # Warehouse Management System: API
 
-Django REST Framework backend for the 5x5 warehouse (A1 = transfer point, 24 storage cells).
-Developed on Python 3.14 / Django 6.0; Django >=5.2 and Python 3.12+ should also work.
+Django REST Framework backend for the 5x5 warehouse (`A1` = transfer point, 24 storage cells).
+Developed on Python 3.14 / Django 6.0; Django >=5.2 and Python 3.12+ should also work (verified locally on Python 3.13.5).
+
+- **UI repository:** https://github.com/Arghyann/wns-web
+- **Hosted API:** https://s6.aryanmane.xyz · **Hosted UI:** https://wms-ui.aryanmane2016.workers.dev
+
+## Overview
+Provides token-authenticated endpoints and role-based access control (`admin`, `auditor`, `technician`) for warehouse map state, atomic pallet load/unload moves (`select_for_update` + partial unique constraints), shuttle telemetry, 7-day occupancy history, and user administration.
 
 ## Local setup
 ```bash
@@ -27,8 +33,10 @@ sample pallets (only if the pallet table is empty) and 7 days of occupancy histo
 | `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` | Comma-separated. |
 | `EVAL_*` | Demo account credentials (see above). Never commit real values. |
 
-Hosted: Postgres instead of SQLite (partial unique constraints work on both); run with
-`gunicorn config.wsgi`, `python manage.py migrate --noinput && python manage.py seed_demo` on deploy.
+## Hosted deployment & verification
+- **VM + Cloudflare Tunnel:** Provisioned with `deploy/bootstrap.sh` and `deploy/wms-api.service` (Gunicorn bound to `127.0.0.1:8000`, persistent SQLite at `/srv/wms-data/db.sqlite3`, secrets/passwords in `/etc/wms-api.env`, exposed over HTTPS via `cloudflared`). Postgres is also supported via `DATABASE_URL` (partial unique constraints work on both).
+- **CI/CD:** `.github/workflows/deploy-api.yml` runs `python manage.py test` on push and, on the deployment repo, syncs over Cloudflare Tunnel SSH, migrates, runs `seed_demo`, restarts `wms-api`, and checks `/health/`.
+- **Verification:** All 14 Django tests pass (`python manage.py test`), and live endpoints (`/health/`, auth for `demo_admin`/`demo_auditor`/`demo_technician`, role enforcement, dashboard, shuttle, and load/unload) were verified against `https://s6.aryanmane.xyz`.
 
 ## API (token auth: `Authorization: Token <key>`)
 | Method | Route | Roles |
